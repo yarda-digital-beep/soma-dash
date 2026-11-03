@@ -9,7 +9,7 @@ on:
     paths: ["src/**", ".github/workflows/**"]
 
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 
@@ -36,19 +36,7 @@ jobs:
           python3 src/fetch_ploomes.py src/data.json
       - name: Montar HTML
         run: mkdir -p site && python3 src/build.py site/index.html
-      # 1) Sempre: grava o HTML gerado na branch "dashboard" deste repositório (privado)
-      - name: Publicar na branch dashboard
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          cd site
-          git init -q -b dashboard
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add index.html
-          git commit -qm "Dashboard atualizado em $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M')"
-          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" dashboard
-      # 2) GitHub Pages (ative em Settings > Pages > Source: GitHub Actions)
+      # Publica no GitHub Pages (ative em Settings > Pages > Source: GitHub Actions)
       - name: Preparar GitHub Pages
         uses: actions/upload-pages-artifact@v3
         with:
