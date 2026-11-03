@@ -6,7 +6,7 @@ Dashboard HTML com dados do Ploomes (negócios, propostas, empresas, motivos de 
 - `src/fetch_ploomes.py` busca os dados na API do Ploomes e gera `data.json`.
 - `src/build.py` junta `template.html` + `data.json` + `brmap.json` (mapa) + `metas.json` + `logo.webp` em um único `index.html`.
 - `.github/workflows/atualizar-dashboard.yml` roda às 12:00 UTC (09:00 BRT), sempre que o código em `main` muda, ou manualmente.
-- O HTML gerado é publicado no GitHub Pages: https://yarda-digital-beep.github.io/soma-dash/
+- O HTML gerado é publicado no GitHub Pages (o endereço aparece em Settings > Pages, visível só para administradores).
 
 ## Configuração
 1. **Secret obrigatório:** *Settings > Secrets and variables > Actions > Secrets* → `PLOOMES_USER_KEY` = User-Key da integração do Ploomes.
