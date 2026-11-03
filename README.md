@@ -6,11 +6,11 @@ Dashboard HTML com dados do Ploomes (negócios, propostas, empresas, motivos de 
 - `src/fetch_ploomes.py` busca os dados na API do Ploomes e gera `data.json`.
 - `src/build.py` junta `template.html` + `data.json` + `brmap.json` (mapa) + `metas.json` + `logo.webp` em um único `index.html`.
 - `.github/workflows/atualizar-dashboard.yml` roda às 12:00 UTC (09:00 BRT), sempre que o código em `main` muda, ou manualmente.
-- O HTML gerado é gravado na branch **`dashboard`** (arquivo `index.html`). Se a variável `PUBLICAR_PAGES` for `true`, também é publicado no GitHub Pages.
+- O HTML gerado é gravado na branch **`dashboard`** (arquivo `index.html`) e publicado no GitHub Pages: https://yarda-digital-beep.github.io/soma-dash/
 
 ## Configuração
 1. **Secret obrigatório:** *Settings > Secrets and variables > Actions > Secrets* → `PLOOMES_USER_KEY` = User-Key da integração do Ploomes.
-2. **GitHub Pages (opcional):** *Settings > Pages > Source: GitHub Actions* e criar a variável `PUBLICAR_PAGES` = `true` em *Settings > Secrets and variables > Actions > Variables*.
+2. **GitHub Pages:** *Settings > Pages > Build and deployment > Source: GitHub Actions*.
    Atenção: o site do Pages fica acessível a quem tiver o link (exceto em GitHub Enterprise com Pages privado), e o dashboard contém nomes de clientes e valores.
 3. Rodar manualmente uma vez: *Actions > Atualizar dashboard comercial > Run workflow*.
 

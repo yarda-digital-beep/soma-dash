@@ -48,14 +48,13 @@ jobs:
           git add index.html
           git commit -qm "Dashboard atualizado em $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M')"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" dashboard
-      # 2) Opcional: GitHub Pages, somente se a variável PUBLICAR_PAGES = true
-      - if: vars.PUBLICAR_PAGES == 'true'
+      # 2) GitHub Pages (ative em Settings > Pages > Source: GitHub Actions)
+      - name: Preparar GitHub Pages
         uses: actions/upload-pages-artifact@v3
         with:
           path: site
 
   pages:
-    if: vars.PUBLICAR_PAGES == 'true'
     needs: build
     runs-on: ubuntu-latest
     environment:
