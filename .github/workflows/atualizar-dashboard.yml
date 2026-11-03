@@ -34,8 +34,17 @@ jobs:
             exit 1
           fi
           python3 src/fetch_ploomes.py src/data.json
-      - name: Montar HTML
-        run: mkdir -p site && python3 src/build.py site/index.html
+      - name: Montar HTML protegido por senha
+        env:
+          DASHBOARD_USUARIOS: ${{ secrets.DASHBOARD_USUARIOS }}
+        run: |
+          if [ -z "$DASHBOARD_USUARIOS" ]; then
+            echo "::error::Cadastre o secret DASHBOARD_USUARIOS (uma linha usuario:senha por pessoa). Sem ele o dashboard não é publicado."
+            exit 1
+          fi
+          pip install --quiet cryptography
+          mkdir -p site && python3 src/build.py site/index.html
+          printf 'User-agent: *\nDisallow: /\n' > site/robots.txt
       # Publica no GitHub Pages (ative em Settings > Pages > Source: GitHub Actions)
       - name: Preparar GitHub Pages
         uses: actions/upload-pages-artifact@v3

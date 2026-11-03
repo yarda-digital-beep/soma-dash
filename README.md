@@ -10,9 +10,15 @@ Dashboard HTML com dados do Ploomes (negócios, propostas, empresas, motivos de 
 
 ## Configuração
 1. **Secret obrigatório:** *Settings > Secrets and variables > Actions > Secrets* → `PLOOMES_USER_KEY` = User-Key da integração do Ploomes.
-2. **GitHub Pages:** *Settings > Pages > Build and deployment > Source: GitHub Actions*.
-   Atenção: o repositório é público e o site do Pages fica acessível a quem tiver o link. O código não contém dados nem a chave do Ploomes (ela fica só no secret), mas o dashboard publicado mostra nomes de clientes e valores.
-3. Rodar manualmente uma vez: *Actions > Atualizar dashboard comercial > Run workflow*.
+2. **Secret obrigatório (login):** `DASHBOARD_USUARIOS` com uma linha `usuario:senha` por pessoa, por exemplo:
+   ```
+   ricardo.ti:SenhaForteAqui
+   maria.vendas:OutraSenhaForte
+   ```
+   Os dados são comprimidos e criptografados (AES-256-GCM; senha derivada com PBKDF2-SHA256, 310 mil iterações). Sem usuário e senha válidos a página não mostra nenhum número. Para incluir, remover ou trocar senhas, edite o secret e rode o workflow. A sessão fica aberta até fechar a aba ou clicar em "Sair".
+3. **GitHub Pages:** *Settings > Pages > Build and deployment > Source: GitHub Actions*.
+   Atenção: o repositório é público e o site do Pages fica acessível a quem tiver o link. O código não contém dados nem a chave do Ploomes (ela fica só no secret), mas os dados do dashboard publicado só abrem com usuário e senha.
+4. Rodar manualmente uma vez: *Actions > Atualizar dashboard comercial > Run workflow*.
 
 ## Metas
 As metas do Ploomes estão zeradas, então o dashboard usa `src/metas.json`:
