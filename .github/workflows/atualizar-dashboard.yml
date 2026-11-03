@@ -1,0 +1,66 @@
+name: Atualizar dashboard comercial
+
+on:
+  schedule:
+    - cron: "0 12 * * *"   # 09:00 em Brasília (UTC-3)
+  workflow_dispatch: {}
+  push:
+    branches: [main]
+    paths: ["src/**", ".github/workflows/**"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: dashboard
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Coletar dados do Ploomes
+        env:
+          PLOOMES_USER_KEY: ${{ secrets.PLOOMES_USER_KEY }}
+        run: |
+          if [ -z "$PLOOMES_USER_KEY" ]; then
+            echo "::error::Cadastre o secret PLOOMES_USER_KEY em Settings > Secrets and variables > Actions"
+            exit 1
+          fi
+          python3 src/fetch_ploomes.py src/data.json
+      - name: Montar HTML
+        run: mkdir -p site && python3 src/build.py site/index.html
+      # 1) Sempre: grava o HTML gerado na branch "dashboard" deste repositório (privado)
+      - name: Publicar na branch dashboard
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd site
+          git init -q -b dashboard
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -qm "Dashboard atualizado em $(TZ=America/Sao_Paulo date '+%d/%m/%Y %H:%M')"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" dashboard
+      # 2) Opcional: GitHub Pages, somente se a variável PUBLICAR_PAGES = true
+      - if: vars.PUBLICAR_PAGES == 'true'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  pages:
+    if: vars.PUBLICAR_PAGES == 'true'
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

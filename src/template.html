@@ -1,0 +1,672 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard Comercial Soma</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Bangla:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* Identidade visual Soma (soma-ne.com.br): verde-escuro #124927, verde #338e46, teal #0d9b8d, menta #edf7ef, fonte Anek Bangla */
+:root{
+  color-scheme:light;
+  --brand-900:#124927;--brand-700:#1f6b3a;--brand-500:#338e46;--teal:#0d9b8d;--mint:#edf7ef;
+  --bg:#f5f8f5;--surface:#ffffff;--surface-2:#edf7ef;--border:#dde8df;
+  --text:#14231a;--text-2:#4b5d52;--muted:#6b7b71;
+  --s1:#1f6b3a;--s2:#f08a4b;--s3:#0f8fb8;
+  --good:#0ca30c;--crit:#d03b3b;--grid:#e6eee8;
+  --seq0:#eef5ef;--seq1:#cfe8d4;--seq2:#9fd0a9;--seq3:#5fae72;--seq4:#338e46;--seq5:#124927;
+  --accent:#1f6b3a;--hdr:#124927;--hdr-text:#ffffff;--hdr-muted:rgba(247,250,247,.75);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  color-scheme:dark;
+  --bg:#0f1511;--surface:#161d18;--surface-2:#1e2a22;--border:#2a3a2f;
+  --text:#eef4ef;--text-2:#bccbc0;--muted:#8a9a8f;
+  --s1:#2a7d46;--s2:#d07a46;--s3:#1597c9;--grid:#243028;
+  --seq0:#1c251f;--seq1:#1f4a2c;--seq2:#2a6b3d;--seq3:#388e50;--seq4:#5fb373;--seq5:#a6dcb1;
+  --accent:#5fb373;--hdr:#0c2416;
+}}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0f1511;--surface:#161d18;--surface-2:#1e2a22;--border:#2a3a2f;
+  --text:#eef4ef;--text-2:#bccbc0;--muted:#8a9a8f;
+  --s1:#2a7d46;--s2:#d07a46;--s3:#1597c9;--grid:#243028;
+  --seq0:#1c251f;--seq1:#1f4a2c;--seq2:#2a6b3d;--seq3:#388e50;--seq4:#5fb373;--seq5:#a6dcb1;
+  --accent:#5fb373;--hdr:#0c2416;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 "Anek Bangla",Helvetica,Arial,sans-serif}
+header{background:var(--hdr);color:var(--hdr-text);padding:14px 24px;display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+header .logo{height:34px;filter:brightness(0) invert(1)}
+header h1{font-size:19px;margin:0;font-weight:600;letter-spacing:.01em;padding-left:16px;border-left:1px solid rgba(255,255,255,.25)}
+header .upd{color:var(--hdr-muted);font-size:13px}
+nav{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+nav button{background:none;border:0;color:var(--hdr-muted);padding:8px 14px;border-radius:999px;cursor:pointer;font:inherit;font-weight:500}
+nav button:hover{color:#fff;background:rgba(255,255,255,.08)}
+nav button.on{background:#fff;color:var(--brand-900);font-weight:700}
+.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;padding:12px 24px;background:var(--surface);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:5;box-shadow:0 2px 10px rgba(18,73,39,.05)}
+.f{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--text-2);font-weight:500}
+.f select,.f input{font:inherit;font-weight:400;font-size:14px;padding:6px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);min-width:120px}
+.f select:focus,.f input:focus,details.multi summary:focus{outline:2px solid var(--brand-500);outline-offset:1px}
+details.multi{position:relative}
+details.multi summary{list-style:none;cursor:pointer;padding:6px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);font-size:14px;font-weight:400;min-width:170px}
+details.multi .box{position:absolute;top:100%;left:0;margin-top:4px;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:10px;max-height:340px;overflow:auto;width:340px;box-shadow:0 12px 28px rgba(18,73,39,.18);z-index:10}
+details.multi label{display:flex;gap:6px;padding:3px 2px;color:var(--text);font-size:14px;font-weight:400;cursor:pointer}
+details.multi input{accent-color:var(--brand-500)}
+.box .acts{display:flex;gap:10px;border-bottom:1px solid var(--border);padding-bottom:6px;margin-bottom:6px}
+.lnk{background:none;border:0;color:var(--accent);cursor:pointer;font:inherit;font-size:13px;font-weight:600;padding:0}
+main{padding:22px 24px 40px;max-width:1440px;margin:0 auto}
+.page{display:none}.page.on{display:block}
+.grid{display:grid;gap:14px}
+.k4{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
+.c2{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px}
+.card h3{margin:0 0 2px;font-size:16px;font-weight:700;color:var(--text)}
+.card .sub{color:var(--muted);font-size:13px;margin-bottom:10px}
+.kpi{border-top:3px solid var(--brand-500)}
+.kpi .lbl{color:var(--text-2);font-size:13.5px;font-weight:500}
+.kpi .val{font-size:30px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums;color:var(--text);line-height:1.15}
+.kpi .hint{color:var(--muted);font-size:12.5px;margin-top:2px}
+#metaCard .kpi{border-top:0}
+.sec{margin:28px 0 10px;font-size:13px;color:var(--brand-500);text-transform:uppercase;letter-spacing:.08em;font-weight:700;display:flex;align-items:center;gap:8px}
+.sec::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--teal)}
+.ch{position:relative;height:300px}
+.bar{height:14px;background:var(--surface-2);border-radius:7px;overflow:hidden;margin:10px 0 6px}
+.bar>i{display:block;height:100%;background:var(--s1);border-radius:7px}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+th{color:var(--text-2);font-weight:600;font-size:13px;cursor:pointer;position:sticky;top:0;background:var(--surface)}
+tr:hover td{background:var(--surface-2)}
+td.n,th.n{text-align:right}
+.tw{overflow:auto;max-height:560px}
+.pill{display:inline-block;padding:1px 9px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--border)}
+.pill.g{color:var(--good);border-color:currentColor}.pill.l{color:var(--crit);border-color:currentColor}.pill.o{color:var(--text-2)}
+#map svg{width:100%;height:auto;max-height:520px}
+#map path{stroke:var(--surface);stroke-width:.8;cursor:pointer}
+#map path:hover{stroke:var(--text);stroke-width:1.6}
+.legend{display:flex;gap:4px;align-items:center;font-size:12.5px;color:var(--muted);margin-top:6px}
+.legend i{width:26px;height:10px;border-radius:2px;display:inline-block}
+#tip{position:fixed;pointer-events:none;background:var(--brand-900);color:#fff;padding:6px 11px;border-radius:8px;font-size:13.5px;display:none;z-index:50;white-space:nowrap}
+.goal-in{width:130px;text-align:right}
+.head-row{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.head-row .grow{flex:1;min-width:200px}
+.btn{font:inherit;font-size:13.5px;font-weight:600;padding:7px 14px;border-radius:999px;border:1px solid var(--brand-500);background:var(--surface);color:var(--accent);cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--brand-500);border-color:var(--brand-500);color:#fff}
+.btn:hover{filter:brightness(.95)}
+a.pl{color:var(--accent);font-weight:600;text-decoration:none}
+a.pl:hover{text-decoration:underline}
+a.pl::after{content:" ↗";font-size:11px}
+tr.det td{background:var(--surface-2);white-space:normal;color:var(--text-2);font-size:13px}
+tr.row{cursor:pointer}
+.caret{display:inline-block;width:14px;color:var(--muted);transition:transform .15s}
+tr.row.open .caret{transform:rotate(90deg)}
+.age-hi{color:var(--crit);font-weight:600}
+.dl{font-size:12.5px;margin-top:2px;font-weight:600}.dl.up{color:var(--good)}.dl.dn{color:var(--crit)}.dl.nt{color:var(--muted)}
+.stale-tag{display:inline-block;margin-left:6px;padding:0 7px;border-radius:999px;font-size:11px;font-weight:700;color:var(--crit);border:1px solid currentColor}
+#map path.sel{stroke:var(--text);stroke-width:2}
+.note{color:var(--muted);font-size:13px;margin-top:8px}
+.themebtn{background:none;border:1px solid rgba(255,255,255,.3);color:var(--hdr-muted);border-radius:999px;padding:6px 12px;cursor:pointer;font:inherit;font-size:13px}
+.themebtn:hover{color:#fff}
+@media (max-width:640px){
+  header,.filters,main{padding-left:16px;padding-right:16px}
+  header h1{border-left:0;padding-left:0}
+  .c2{grid-template-columns:1fr}
+  .filters{position:static}
+  nav{margin-left:0}
+}
+</style>
+</head>
+<body>
+<header>
+  <img class="logo" src="/*__LOGO__*/" alt="Soma">
+  <h1>Dashboard Comercial</h1>
+  <span class="upd" id="upd"></span>
+  <nav id="nav">
+    <button data-p="geral" class="on">Visão geral</button>
+    <button data-p="metas">Metas</button>
+    <button data-p="mercado">Clientes e mercado</button>
+    <button data-p="analises">Análises</button>
+    <button data-p="equipe">Equipe</button>
+    <button data-p="negocios">Negócios</button>
+  </nav>
+  <button class="themebtn" id="themeBtn" title="Alternar tema claro/escuro">Tema</button>
+</header>
+
+<div class="filters">
+  <div class="f">Período
+    <select id="fPreset">
+      <option value="mes">Este mês</option><option value="mesant">Mês passado</option>
+      <option value="tri">Este trimestre</option><option value="ano" selected>Este ano</option>
+      <option value="12m">Últimos 12 meses</option><option value="tudo">Todo o histórico</option>
+      <option value="custom">Personalizado</option>
+    </select></div>
+  <div class="f">De<input type="date" id="fDe"></div>
+  <div class="f">Até<input type="date" id="fAte"></div>
+  <div class="f">Data de referência
+    <select id="fBase"><option value="c">Criação do negócio</option><option value="f">Fechamento (ganho/perda)</option></select></div>
+  <div class="f">Empresa<details class="multi" id="fEmp"><summary>Todas</summary><div class="box"></div></details></div>
+  <div class="f">Responsável<select id="fOwner"><option value="">Todos</option></select></div>
+  <div class="f">Status
+    <select id="fStatus"><option value="">Todos</option><option value="1">Em aberto</option><option value="2">Vendido</option><option value="3">Perdido</option></select></div>
+  <div class="f">Funis<details class="multi" id="fPipe"><summary>…</summary><div class="box"></div></details></div>
+</div>
+
+<main>
+<!-- VISÃO GERAL -->
+<section class="page on" id="p-geral">
+  <div class="grid k4" id="kpis1"></div>
+  <div class="sec">Valores e ticket médio</div>
+  <div class="grid k4" id="kpis2"></div>
+  <div class="sec">Evolução</div>
+  <div class="grid c2">
+    <div class="card"><h3>Valor negociado x valor vendido por mês</h3><div class="sub">R$ · conforme data de referência</div><div class="ch"><canvas id="chMonthVal"></canvas></div></div>
+    <div class="card"><h3>Negócios por mês e status</h3><div class="sub">Quantidade</div><div class="ch"><canvas id="chMonthCnt"></canvas></div></div>
+  </div>
+  <div class="grid c2" style="margin-top:14px">
+    <div class="card" id="metaCard"></div>
+    <div class="card"><h3>Funil do período</h3><div class="sub">Empresas → propostas → vendas</div><div class="ch" style="height:240px"><canvas id="chFunnel"></canvas></div></div>
+  </div>
+  <div class="sec">Negócios em aberto</div>
+  <div class="card">
+    <div class="head-row"><div class="grow"><h3 id="openTitle">Negócios em aberto</h3><div class="sub">Clique na linha para ver detalhes · clique no cliente ou no negócio para abrir no Ploomes</div></div>
+      <input id="openSearch" placeholder="Buscar cliente, negócio ou responsável…" style="font:inherit;font-size:14px;padding:6px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text);min-width:240px">
+      <select id="openStale" style="font:inherit;font-size:14px;padding:6px 10px;border:1px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text)">
+        <option value="0">Todos os abertos</option><option value="15">Parados há +15 dias</option><option value="30">Parados há +30 dias</option><option value="60">Parados há +60 dias</option><option value="90">Parados há +90 dias</option></select>
+      <button class="btn pri" id="openExport">Exportar Excel</button></div>
+    <div id="staleAlert" class="note" style="margin:0 0 8px"></div>
+    <div class="tw" style="max-height:none"><table id="openTable"></table></div>
+    <div style="text-align:center;margin-top:10px"><button class="btn" id="openMore"></button></div>
+  </div>
+</section>
+
+<!-- METAS -->
+<section class="page" id="p-metas">
+  <div class="grid k4" id="kpisMeta"></div>
+  <div class="grid c2" style="margin-top:14px">
+    <div class="card"><h3>Meta x realizado por mês</h3><div class="sub">Realizado = valor vendido pela data de fechamento</div><div class="ch"><canvas id="chMeta"></canvas></div></div>
+    <div class="card"><h3>Cadastro de metas mensais (R$)</h3>
+      <div class="sub">As metas não estão preenchidas no Ploomes, então são definidas aqui. Ficam salvas neste navegador; use "Exportar" para enviar ao arquivo metas.json do projeto.</div>
+      <div class="f" style="flex-direction:row;align-items:center;gap:8px;margin-bottom:8px">Ano <select id="gYear"></select>
+        <span style="margin-left:auto"></span>
+        <button class="lnk" id="gExport">Exportar metas.json</button><button class="lnk" id="gImport">Importar</button></div>
+      <div class="tw" style="max-height:420px"><table id="gTable"></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- MERCADO -->
+<section class="page" id="p-mercado">
+  <div class="grid c2">
+    <div class="card"><h3>Clientes por estado</h3>
+      <div class="sub"><select id="mapMode" style="font:inherit;font-size:12px;border:1px solid var(--border);background:var(--surface);color:var(--text);border-radius:6px;padding:2px 4px">
+        <option value="won">Clientes com venda no período</option><option value="all">Empresas prospectadas no período</option></select> · passe o mouse para ver o número, clique para listar os clientes</div>
+      <div id="map"></div><div class="legend" id="mapLeg"></div></div>
+    <div class="card"><h3>Ranking de estados</h3><div class="sub">Mesma métrica do mapa</div><div class="tw" style="max-height:540px"><table id="ufTable"></table></div></div>
+  </div>
+  <div class="card" id="ufCard" style="margin-top:14px;display:none">
+    <div class="head-row"><div class="grow"><h3 id="ufTitle"></h3><div class="sub">Clique no nome para abrir o cliente no Ploomes</div></div>
+      <button class="btn pri" id="ufExport">Exportar Excel</button><button class="btn" id="ufClose">Fechar</button></div>
+    <div class="tw"><table id="ufList"></table></div>
+  </div>
+  <div class="grid c2" style="margin-top:14px">
+    <div class="card"><h3>Setores dos clientes (atividade CNAE)</h3><div class="sub">Empresas prospectadas no período, agrupadas pela seção CNAE</div><div class="ch" style="height:420px"><canvas id="chCnae"></canvas></div></div>
+    <div class="card"><h3>Segmento (cadastro Ploomes)</h3><div class="sub">Comércio, indústria e serviços</div><div class="ch" style="height:420px"><canvas id="chSeg"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Maiores clientes no período</h3><div class="sub">Por valor vendido</div><div class="tw"><table id="topCli"></table></div></div>
+</section>
+
+<!-- ANÁLISES -->
+<section class="page" id="p-analises">
+  <div class="sec">Motivos de perda</div>
+  <div class="grid c2">
+    <div class="card"><h3>Por que perdemos</h3><div class="sub">Negócios perdidos no período, por motivo</div><div class="ch" style="height:380px"><canvas id="chLoss"></canvas></div></div>
+    <div class="card"><h3>Motivos de perda em detalhe</h3><div class="sub">Quantidade, valor perdido e participação</div><div class="tw" style="max-height:380px"><table id="lossTable"></table></div></div>
+  </div>
+  <div class="sec">Origem dos leads</div>
+  <div class="grid c2">
+    <div class="card"><h3>Negócios por origem e status</h3><div class="sub">Quantidade no período</div><div class="ch" style="height:380px"><canvas id="chOrigin"></canvas></div></div>
+    <div class="card"><h3>Desempenho por origem</h3><div class="sub">Qual canal converte e vende mais</div><div class="tw" style="max-height:380px"><table id="originTable"></table></div></div>
+  </div>
+  <div class="sec">Ciclo de venda</div>
+  <div class="grid k4" id="kpisCycle"></div>
+  <div class="grid c2" style="margin-top:14px">
+    <div class="card"><h3>Ciclo médio por empresa</h3><div class="sub">Dias da criação ao ganho · negócios vendidos no período</div><div class="ch" style="height:300px"><canvas id="chCycleEmp"></canvas></div></div>
+    <div class="card"><h3>Ciclo médio por responsável</h3><div class="sub">Dias da criação ao ganho · mínimo de 3 vendas</div><div class="ch" style="height:300px"><canvas id="chCycleOwn"></canvas></div></div>
+  </div>
+  <div class="sec">Recorrente x pontual</div>
+  <div class="grid k4" id="kpisTipo"></div>
+  <div class="card" style="margin-top:14px"><h3>Valor vendido por mês: recorrente x pontual</h3><div class="sub">Campo "Tipo de Contrato" do negócio</div><div class="ch"><canvas id="chTipo"></canvas></div></div>
+</section>
+
+<!-- EQUIPE -->
+<section class="page" id="p-equipe">
+  <div class="card"><h3>Desempenho por responsável</h3><div class="sub">Clique no cabeçalho para ordenar</div><div class="tw"><table id="ownTable"></table></div></div>
+  <div class="grid c2" style="margin-top:14px">
+    <div class="card"><h3>Valor vendido por responsável</h3><div class="ch" style="height:380px"><canvas id="chOwn"></canvas></div></div>
+    <div class="card"><h3>Valor vendido por empresa</h3><div class="ch" style="height:380px"><canvas id="chEmp"></canvas></div></div>
+  </div>
+</section>
+
+<!-- NEGÓCIOS -->
+<section class="page" id="p-negocios">
+  <div class="card"><h3>Negócios filtrados</h3>
+    <div class="f" style="flex-direction:row;gap:8px;align-items:center;margin-bottom:8px"><input id="dSearch" placeholder="Buscar cliente ou título…" style="min-width:260px"><span id="dCount" class="note" style="margin:0"></span></div>
+    <div class="tw"><table id="dealTable"></table></div></div>
+</section>
+</main>
+<div id="tip"></div>
+
+<script>
+const DATA = /*__DATA__*/null;
+const BRMAP = /*__MAP__*/null;
+const GOALS_DEFAULT = /*__GOALS__*/{};
+
+Chart.defaults.locale = "pt-BR";
+Chart.defaults.font.family = '"Anek Bangla", Helvetica, Arial, sans-serif';
+Chart.defaults.font.size = 13;
+// ---------- helpers ----------
+const $ = s => document.querySelector(s);
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const fmtR = v => v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const fmtRk = v => Math.abs(v)>=1e6 ? 'R$ '+(v/1e6).toLocaleString('pt-BR',{maximumFractionDigits:2})+' mi' : Math.abs(v)>=1e3 ? 'R$ '+(v/1e3).toLocaleString('pt-BR',{maximumFractionDigits:1})+' mil' : fmtR(v);
+const fmtN = v => v.toLocaleString('pt-BR');
+const fmtP = v => isFinite(v) ? (v*100).toLocaleString('pt-BR',{maximumFractionDigits:1})+'%' : '–';
+const esc = s => String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const iso = d => d.toISOString().slice(0,10);
+const MES = ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const mLabel = k => MES[+k.slice(5,7)-1]+'/'+k.slice(2,4);
+const store = {get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+const CNAE_SEC = [[1,3,'Agropecuária'],[5,9,'Indústrias extrativas'],[10,33,'Indústria de transformação'],[35,35,'Eletricidade e gás'],[36,39,'Água, esgoto e resíduos'],[41,43,'Construção'],[45,47,'Comércio e reparação de veículos'],[49,53,'Transporte e logística'],[55,56,'Alojamento e alimentação'],[58,63,'Informação e comunicação'],[64,66,'Financeiro e seguros'],[68,68,'Imobiliário'],[69,75,'Atividades profissionais e técnicas'],[77,82,'Serviços administrativos'],[84,84,'Administração pública'],[85,85,'Educação'],[86,88,'Saúde e serviços sociais'],[90,93,'Artes, cultura e esporte'],[94,96,'Outros serviços'],[97,97,'Serviços domésticos'],[99,99,'Organismos internacionais']];
+const cnaeSec = c => { if(!c) return 'Não informado'; const n=+c; const s=CNAE_SEC.find(x=>n>=x[0]&&n<=x[1]); return s?s[2]:'Não informado'; };
+
+// ---------- dados ----------
+const deals = DATA.deals.map(r=>({id:r[0],contact:r[1],owner:r[2],status:r[3],amount:r[4],created:r[5],finished:r[6],pipe:r[7],emp:r[8],title:r[9],stage:r[10],updated:r[11],loss:r[12],origin:r[13],tipo:r[14]}));
+// Links do Ploomes (ajuste o domínio se a conta usar outro, ex.: app10.ploomes.com)
+const PLOOMES_APP = 'https://app10.ploomes.com';
+const urlDeal = id => `${PLOOMES_APP}/deal/${id}`, urlClient = id => `${PLOOMES_APP}/client/${id}`;
+const stageName = id => DATA.stages?.[id] ?? '—';
+const brDate = s => s ? s.split('-').reverse().join('/') : '';
+const daysSince = s => Math.floor((Date.now()-new Date(s+'T12:00:00'))/864e5);
+const quotesByDeal = new Map(); for(const q of DATA.quotes){ if(!q[1]) continue; const a=quotesByDeal.get(q[1])||[]; a.push(q); quotesByDeal.set(q[1],a); }
+function exportXlsx(rows, sheet, file){ if(!window.XLSX){ alert('Biblioteca de Excel não carregou (verifique a internet).'); return; } const ws=XLSX.utils.json_to_sheet(rows); ws['!cols']=Object.keys(rows[0]||{}).map(k=>({wch:Math.min(50,Math.max(k.length,...rows.slice(0,200).map(r=>String(r[k]??'').length))+2)})); const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,sheet); XLSX.writeFile(wb,file); }
+const dealById = new Map(deals.map(d=>[d.id,d]));
+const quotes = DATA.quotes.map(r=>({id:r[0],deal:r[1],created:r[5],amount:r[4]}));
+const contacts = DATA.contacts;
+const cName = id => contacts[id]?.[0] ?? '—';
+const uName = id => DATA.users[id] ?? ('Usuário '+id);
+const empName = id => DATA.empresas[id] ?? 'Sem empresa';
+$('#upd').textContent = 'Atualizado em '+new Date(DATA.generatedAt).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})+' · fonte: Ploomes';
+
+// Funis comerciais (padrão). Funis operacionais/pós-venda ficam desmarcados.
+const NON_SALES = /p[oó]s venda|relacionamento|coordena|dire[cç][aã]o|suporte|churn|nps|net promoter|pedidos de vendas|kickoff|contratos para integrar|testes|momento soma|campanhas|inbound antigos/i;
+const pipeIds = [...new Set(deals.map(d=>d.pipe))];
+const pipeName = id => DATA.pipelines[id] ?? 'Funil arquivado ('+id+')';
+const pipeDefault = pipeIds.filter(id=>DATA.pipelines[id] && !NON_SALES.test(DATA.pipelines[id]));
+
+// ---------- filtros ----------
+function buildMulti(el, items, selected, allLabel){
+  const box = el.querySelector('.box');
+  box.innerHTML = '<div class="acts"><button class="lnk" data-a="all">Marcar todos</button><button class="lnk" data-a="none">Limpar</button></div>'+
+    items.map(([v,l])=>`<label><input type="checkbox" value="${v}" ${selected.includes(v)?'checked':''}> ${esc(l)}</label>`).join('');
+  const sync = () => { const s = el.querySelectorAll('input:checked').length; el.querySelector('summary').textContent = s===items.length? allLabel : s===0? 'Nenhum' : s+' selecionado(s)'; };
+  box.addEventListener('click', e=>{ const a=e.target.dataset.a; if(!a) return; e.preventDefault(); el.querySelectorAll('input').forEach(i=>i.checked=a==='all'); sync(); render(); });
+  box.addEventListener('change', ()=>{ sync(); render(); });
+  sync();
+}
+const multiVal = el => new Set([...el.querySelectorAll('input:checked')].map(i=>i.value));
+
+const empItems = Object.entries(DATA.empresas).map(([k,v])=>[k,v]).concat([['none','Sem empresa informada']]);
+buildMulti($('#fEmp'), empItems, empItems.map(x=>x[0]), 'Todas');
+const pipeItems = pipeIds.map(id=>[String(id),pipeName(id)]).sort((a,b)=>a[1].localeCompare(b[1]));
+buildMulti($('#fPipe'), pipeItems, pipeDefault.map(String), 'Todos');
+const owners = [...new Set(deals.map(d=>d.owner))].map(id=>[id,uName(id)]).sort((a,b)=>a[1].localeCompare(b[1]));
+$('#fOwner').innerHTML += owners.map(([id,n])=>`<option value="${id}">${esc(n)}</option>`).join('');
+
+function presetRange(p){
+  const t = new Date(); const y=t.getFullYear(), m=t.getMonth();
+  if(p==='mes') return [new Date(y,m,1), t];
+  if(p==='mesant') return [new Date(y,m-1,1), new Date(y,m,0)];
+  if(p==='tri') return [new Date(y,Math.floor(m/3)*3,1), t];
+  if(p==='ano') return [new Date(y,0,1), t];
+  if(p==='12m') return [new Date(y,m-11,1), t];
+  return [new Date(2020,0,1), t];
+}
+function applyPreset(){ const p=$('#fPreset').value; if(p==='custom') return; const [a,b]=presetRange(p); $('#fDe').value=iso(a); $('#fAte').value=iso(b); }
+$('#fPreset').onchange=()=>{applyPreset();render();};
+['#fDe','#fAte'].forEach(s=>$(s).onchange=()=>{$('#fPreset').value='custom';render();});
+['#fBase','#fOwner','#fStatus','#mapMode'].forEach(s=>$(s).onchange=render);
+applyPreset();
+
+function getF(){
+  return {de:$('#fDe').value, ate:$('#fAte').value, base:$('#fBase').value, owner:$('#fOwner').value, status:$('#fStatus').value,
+    emp:multiVal($('#fEmp')), pipe:multiVal($('#fPipe'))};
+}
+const refDate = (d,base) => base==='f' && d.status!==1 && d.finished ? d.finished : d.created;
+function passNonDate(d,F){
+  if(!F.pipe.has(String(d.pipe))) return false;
+  if(!F.emp.has(d.emp==null?'none':String(d.emp))) return false;
+  if(F.owner && String(d.owner)!==F.owner) return false;
+  if(F.status && String(d.status)!==F.status) return false;
+  return true;
+}
+
+// ---------- métricas ----------
+function metrics(list, F){
+  const won=list.filter(d=>d.status===2), lost=list.filter(d=>d.status===3);
+  const sum=a=>a.reduce((s,d)=>s+d.amount,0), pos=a=>a.filter(d=>d.amount>0);
+  const ids=new Set(list.map(d=>d.id));
+  const props = F ? quotes.filter(q=>q.created>=F.de && q.created<=F.ate && dealById.has(q.deal) && passNonDate(dealById.get(q.deal),F)).length : 0;
+  const negoc=sum(list), vend=sum(won), perd=sum(lost);
+  return {
+    n:list.length, empresas:new Set(list.map(d=>d.contact)).size, propostas:props,
+    vendas:won.length, perdidos:lost.length, abertos:list.length-won.length-lost.length,
+    negociado:negoc, vendido:vend, perdido:perd,
+    conv: won.length/list.length, convReal: won.length/(won.length+lost.length),
+    tm: negoc/pos(list).length, tmV: vend/pos(won).length, tmP: perd/pos(lost).length,
+    clientesV: new Set(won.map(d=>d.contact)).size
+  };
+}
+
+// ---------- metas ----------
+let GOALS = store.get('somaGoals', null) || JSON.parse(JSON.stringify(GOALS_DEFAULT));
+const goalFor = (ym, F) => {
+  const g = GOALS[ym]; if(!g) return 0;
+  const allEmp = F.emp.size === empItems.length;
+  if(allEmp && g.total) return +g.total;
+  let s=0; for(const e of F.emp) s += +(g[e]||0);
+  return s || (allEmp ? 0 : 0);
+};
+function monthsBetween(a,b){ const out=[]; let y=+a.slice(0,4), m=+a.slice(5,7); const Y=+b.slice(0,4), M=+b.slice(5,7); while(y<Y||(y===Y&&m<=M)){out.push(`${y}-${String(m).padStart(2,'0')}`); m++; if(m>12){m=1;y++;}} return out; }
+
+// ---------- gráficos ----------
+const charts={};
+function chart(id,cfg){ if(charts[id]) charts[id].destroy(); charts[id]=new Chart(document.getElementById(id),cfg); }
+function baseOpts(extra={}){
+  const tc=css('--text-2'), gc=css('--grid');
+  return Object.assign({responsive:true,maintainAspectRatio:false,animation:false,interaction:{mode:'index',intersect:false},
+    plugins:{legend:{labels:{color:tc,boxWidth:12,boxHeight:12,usePointStyle:true,pointStyle:'rectRounded'}},tooltip:{}},
+    scales:{x:{ticks:{color:tc},grid:{display:false},border:{color:gc}},y:{ticks:{color:tc},grid:{color:gc},border:{display:false},beginAtZero:true}}},extra);
+}
+const moneyTicks = {callback:v=>fmtRk(v)};
+const moneyTip = {callbacks:{label:c=>`${c.dataset.label}: ${fmtR(c.parsed.y ?? c.parsed.x)}`}};
+const barDs = (label,data,color,extra={}) => Object.assign({label,data,backgroundColor:color,borderRadius:4,borderSkipped:'start',maxBarThickness:28,categoryPercentage:.7,barPercentage:.9},extra);
+
+// ---------- render ----------
+function kpi(lbl,val,hint='',delta=''){ return `<div class="card kpi"><div class="lbl">${lbl}</div><div class="val">${val}</div>${delta}${hint?`<div class="hint">${hint}</div>`:''}</div>`; }
+// variação vs período anterior. good: 1 = subir é bom, -1 = cair é bom, 0 = neutro. pp: diferença em pontos percentuais
+function dlt(cur,prev,good=1,pp=false){
+  if(!isFinite(cur)||!isFinite(prev)||(prev===0&&!pp)) return '<div class="dl nt">– sem base no período anterior</div>';
+  const v = pp ? (cur-prev)*100 : (cur-prev)/Math.abs(prev)*100;
+  if(Math.abs(v)<0.05) return '<div class="dl nt">= igual ao período anterior</div>';
+  const cls = good===0?'nt':((v>0)===(good>0)?'up':'dn');
+  return `<div class="dl ${cls}">${v>0?'▲':'▼'} ${Math.abs(v).toLocaleString('pt-BR',{maximumFractionDigits:1})}${pp?' p.p.':'%'} vs período anterior</div>`;
+}
+
+function render(){
+  const F=getF();
+  const base = deals.filter(d=>passNonDate(d,F));
+  const list = base.filter(d=>{const r=refDate(d,F.base); return r>=F.de && r<=F.ate;});
+  const M = metrics(list,F);
+  // período anterior de mesma duração
+  const dDe=new Date(F.de+'T12:00:00'), dAte=new Date(F.ate+'T12:00:00'), span=Math.round((dAte-dDe)/864e5)+1;
+  const pAte=new Date(dDe-864e5), pDe=new Date(dDe-span*864e5);
+  const PF={...F,de:iso(pDe),ate:iso(pAte)};
+  const P = metrics(base.filter(d=>{const r=refDate(d,F.base); return r>=PF.de && r<=PF.ate;}),PF);
+
+  // Visão geral
+  $('#kpis1').innerHTML =
+    kpi('Empresas prospectadas',fmtN(M.empresas),`${fmtN(M.n)} negócios no período`,dlt(M.empresas,P.empresas))+
+    kpi('Propostas enviadas',fmtN(M.propostas),'propostas criadas no período',dlt(M.propostas,P.propostas))+
+    kpi('Vendas',fmtN(M.vendas),`${fmtN(M.clientesV)} clientes · ${fmtN(M.perdidos)} perdidos · ${fmtN(M.abertos)} em aberto`,dlt(M.vendas,P.vendas))+
+    kpi('Taxa de conversão',fmtP(M.conv),'vendidos ÷ total de negócios',dlt(M.conv,P.conv,1,true))+
+    kpi('Taxa de conversão real',fmtP(M.convReal),'vendidos ÷ (vendidos + perdidos)',dlt(M.convReal,P.convReal,1,true));
+  $('#kpis2').innerHTML =
+    kpi('Valor negociado',fmtRk(M.negociado),'soma do valor de todos os negócios',dlt(M.negociado,P.negociado))+
+    kpi('Valor vendido',fmtRk(M.vendido),fmtP(M.vendido/M.negociado)+' do negociado',dlt(M.vendido,P.vendido))+
+    kpi('Ticket médio',fmtR(M.tm||0),'negócios com valor',dlt(M.tm,P.tm,0))+
+    kpi('Ticket médio vendido',fmtR(M.tmV||0),'negócios ganhos',dlt(M.tmV,P.tmV))+
+    kpi('Ticket médio perdido',fmtR(M.tmP||0),'negócios perdidos',dlt(M.tmP,P.tmP,0));
+  $('#upd').dataset.prev=`${brDate(PF.de)} a ${brDate(PF.ate)}`;
+
+  // série mensal
+  const months = monthsBetween(F.de.slice(0,7), F.ate.slice(0,7)).slice(-36);
+  const by = Object.fromEntries(months.map(m=>[m,{neg:0,ven:0,o:0,w:0,l:0}]));
+  for(const d of list){ const k=refDate(d,F.base).slice(0,7); const b=by[k]; if(!b) continue; b.neg+=d.amount; if(d.status===2){b.ven+=d.amount;b.w++} else if(d.status===3) b.l++; else b.o++; }
+  chart('chMonthVal',{type:'bar',data:{labels:months.map(mLabel),datasets:[barDs('Negociado',months.map(m=>by[m].neg),css('--s3')),barDs('Vendido',months.map(m=>by[m].ven),css('--s1'))]},
+    options:baseOpts({plugins:{...baseOpts().plugins,tooltip:moneyTip},scales:{...baseOpts().scales,y:{...baseOpts().scales.y,ticks:{...baseOpts().scales.y.ticks,...moneyTicks}}}})});
+  const stk = {stacked:true};
+  chart('chMonthCnt',{type:'bar',data:{labels:months.map(mLabel),datasets:[
+      barDs('Vendido',months.map(m=>by[m].w),css('--s1'),{borderColor:css('--surface'),borderWidth:{top:2}}),
+      barDs('Perdido',months.map(m=>by[m].l),css('--s2'),{borderColor:css('--surface'),borderWidth:{top:2}}),
+      barDs('Em aberto',months.map(m=>by[m].o),css('--s3'),{borderColor:css('--surface'),borderWidth:{top:2}})]},
+    options:baseOpts({scales:{x:{...baseOpts().scales.x,...stk},y:{...baseOpts().scales.y,...stk}}})});
+
+  chart('chFunnel',{type:'bar',data:{labels:['Empresas prospectadas','Propostas enviadas','Vendas'],datasets:[barDs('Quantidade',[M.empresas,M.propostas,M.vendas],[css('--seq2'),css('--seq3'),css('--seq4')],{maxBarThickness:40})]},
+    options:baseOpts({indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{...baseOpts().scales.y},y:{...baseOpts().scales.x}}})});
+
+  // metas (realizado sempre por fechamento)
+  const realBase = base.filter(d=>d.status===2 && d.finished);
+  const realIn = realBase.filter(d=>d.finished>=F.de && d.finished<=F.ate).reduce((s,d)=>s+d.amount,0);
+  const pMonths = monthsBetween(F.de.slice(0,7),F.ate.slice(0,7));
+  const meta = pMonths.reduce((s,m)=>s+goalFor(m,F),0);
+  const pct = meta? realIn/meta : NaN;
+  const metaHtml = meta
+    ? `<h3>Meta do período</h3><div class="sub">${pMonths.length} mês(es) · realizado pela data de fechamento</div>
+       <div class="kpi"><div class="val">${fmtP(pct)}</div></div>
+       <div class="bar"><i style="width:${Math.min(100,pct*100||0)}%;background:${pct>=1?css('--good'):css('--s1')}"></i></div>
+       <div style="display:flex;justify-content:space-between;color:var(--text-2);font-size:13px"><span>Realizado <b style="color:var(--text)">${fmtR(realIn)}</b></span><span>Meta <b style="color:var(--text)">${fmtR(meta)}</b></span></div>
+       <div class="note">${pct>=1?'✔ Meta atingida':'Faltam '+fmtR(Math.max(0,meta-realIn))+' para a meta'}</div>`
+    : `<h3>Meta do período</h3><div class="sub">Nenhuma meta cadastrada para estes meses</div><div class="kpi"><div class="val">${fmtRk(realIn)}</div><div class="hint">vendido no período (por fechamento)</div></div><div class="note">Cadastre as metas na aba <b>Metas</b>.</div>`;
+  $('#metaCard').innerHTML = metaHtml;
+  $('#kpisMeta').innerHTML = kpi('Meta do período',meta?fmtR(meta):'—')+kpi('Realizado',fmtR(realIn))+kpi('% da meta atingido',meta?fmtP(pct):'—')+kpi('Falta para a meta',meta?fmtR(Math.max(0,meta-realIn)):'—');
+  const mm = pMonths.slice(-24);
+  const realBy = Object.fromEntries(mm.map(m=>[m,0])); realBase.forEach(d=>{const k=d.finished.slice(0,7); if(k in realBy) realBy[k]+=d.amount;});
+  chart('chMeta',{type:'bar',data:{labels:mm.map(mLabel),datasets:[barDs('Realizado',mm.map(m=>realBy[m]),css('--s1')),{type:'line',label:'Meta',data:mm.map(m=>goalFor(m,F)||null),borderColor:css('--s2'),backgroundColor:css('--s2'),borderWidth:2,pointRadius:4,spanGaps:true}]},
+    options:baseOpts({plugins:{...baseOpts().plugins,tooltip:moneyTip},scales:{...baseOpts().scales,y:{...baseOpts().scales.y,ticks:{...baseOpts().scales.y.ticks,...moneyTicks}}}})});
+  renderGoalsTable();
+
+  // mercado
+  renderMap(list);
+  const cnaeC={}, segC={};
+  new Set(list.map(d=>d.contact)).forEach(c=>{ const k=contacts[c]; const s=cnaeSec(k?.[3]); cnaeC[s]=(cnaeC[s]||0)+1; const g=k?.[2]? (DATA.segmentos[k[2]]||'Outro') : 'Não informado'; segC[g]=(segC[g]||0)+1; });
+  const cn = Object.entries(cnaeC).sort((a,b)=>b[1]-a[1]);
+  chart('chCnae',{type:'bar',data:{labels:cn.map(x=>x[0]),datasets:[barDs('Empresas',cn.map(x=>x[1]),cn.map(x=>x[0]==='Não informado'?css('--muted'):css('--s1')),{maxBarThickness:18})]},
+    options:baseOpts({indexAxis:'y',plugins:{legend:{display:false}},scales:{x:{...baseOpts().scales.y},y:{...baseOpts().scales.x,ticks:{color:css('--text-2'),autoSkip:false,font:{size:11}}}}})});
+  const sg = Object.entries(segC).sort((a,b)=>b[1]-a[1]);
+  chart('chSeg',{type:'bar',data:{labels:sg.map(x=>x[0]),datasets:[barDs('Empresas',sg.map(x=>x[1]),sg.map(x=>x[0]==='Não informado'?css('--muted'):css('--s1')),{maxBarThickness:40})]},
+    options:baseOpts({plugins:{legend:{display:false}}})});
+  const cliV={}; list.filter(d=>d.status===2).forEach(d=>{const c=cliV[d.contact]||(cliV[d.contact]={v:0,n:0}); c.v+=d.amount; c.n++;});
+  const top=Object.entries(cliV).sort((a,b)=>b[1].v-a[1].v).slice(0,30);
+  $('#topCli').innerHTML='<tr><th>Cliente</th><th>UF</th><th>Setor (CNAE)</th><th class="n">Vendas</th><th class="n">Valor vendido</th></tr>'+
+    top.map(([c,v])=>`<tr><td>${esc(cName(c))}</td><td>${contacts[c]?.[1]||'—'}</td><td>${cnaeSec(contacts[c]?.[3])}</td><td class="n">${v.n}</td><td class="n">${fmtR(v.v)}</td></tr>`).join('');
+
+  // equipe
+  const byOwn={}; list.forEach(d=>(byOwn[d.owner]||(byOwn[d.owner]=[])).push(d));
+  ownRows = Object.entries(byOwn).map(([o,a])=>{const m=metrics(a,{...F,owner:o}); return {nome:uName(o),...m};});
+  renderOwnTable();
+  const ov=[...ownRows].sort((a,b)=>b.vendido-a.vendido).filter(r=>r.vendido>0).slice(0,15);
+  chart('chOwn',{type:'bar',data:{labels:ov.map(r=>r.nome),datasets:[barDs('Vendido',ov.map(r=>r.vendido),css('--s1'),{maxBarThickness:18})]},
+    options:baseOpts({indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmtR(c.parsed.x)}}},scales:{x:{...baseOpts().scales.y,ticks:{color:css('--text-2'),...moneyTicks}},y:{...baseOpts().scales.x,ticks:{color:css('--text-2'),autoSkip:false}}}})});
+  const ev={}; list.filter(d=>d.status===2).forEach(d=>{const k=empName(d.emp); ev[k]=(ev[k]||0)+d.amount;});
+  const evs=Object.entries(ev).sort((a,b)=>b[1]-a[1]);
+  chart('chEmp',{type:'bar',data:{labels:evs.map(x=>x[0]),datasets:[barDs('Vendido',evs.map(x=>x[1]),css('--s1'),{maxBarThickness:22})]},
+    options:baseOpts({indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmtR(c.parsed.x)}}},scales:{x:{...baseOpts().scales.y,ticks:{color:css('--text-2'),...moneyTicks}},y:{...baseOpts().scales.x,ticks:{color:css('--text-2'),autoSkip:false,font:{size:11}}}}})});
+
+  renderAnalises(list,F);
+  // negócios
+  curList = list; renderDeals();
+  openList = list.filter(d=>d.status===1); renderOpen();
+  if(selUF) showUF(selUF);
+}
+
+// ---------- análises ----------
+const lossName = id => id ? (DATA.lossReasons?.[id] ?? 'Outro motivo') : 'Sem motivo informado';
+const originName = id => id ? (DATA.origins?.[id] ?? 'Outra origem') : 'Sem origem informada';
+const tipoName = id => id ? (DATA.tipos?.[id] ?? 'Outro') : 'Não informado';
+const hbarOpts = (money=false,fmt=null) => baseOpts({indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>fmt?fmt(c.parsed.x):money?fmtR(c.parsed.x):fmtN(c.parsed.x)}}},
+  scales:{x:{...baseOpts().scales.y,ticks:{color:css('--text-2'),...(money?moneyTicks:{})}},y:{...baseOpts().scales.x,ticks:{color:css('--text-2'),autoSkip:false,font:{size:12}}}}});
+function groupStatus(list,keyFn){ const g={}; for(const d of list){ const k=keyFn(d); const r=g[k]||(g[k]={k,n:0,w:0,l:0,o:0,v:0,vl:0}); r.n++; if(d.status===2){r.w++;r.v+=d.amount;} else if(d.status===3){r.l++;r.vl+=d.amount;} else r.o++; } return Object.values(g); }
+const avg = a => a.length? a.reduce((s,x)=>s+x,0)/a.length : NaN;
+const median = a => { if(!a.length) return NaN; const s=[...a].sort((x,y)=>x-y), m=s.length>>1; return s.length%2? s[m] : (s[m-1]+s[m])/2; };
+const cycle = d => Math.max(0, Math.round((new Date(d.finished+'T12:00:00')-new Date(d.created+'T12:00:00'))/864e5));
+function renderAnalises(list,F){
+  // motivos de perda
+  const lost=list.filter(d=>d.status===3), lg={};
+  lost.forEach(d=>{const k=lossName(d.loss); const r=lg[k]||(lg[k]={n:0,v:0}); r.n++; r.v+=d.amount;});
+  const ls=Object.entries(lg).sort((a,b)=>b[1].n-a[1].n);
+  const lsTop=ls.slice(0,12);
+  chart('chLoss',{type:'bar',data:{labels:lsTop.map(x=>x[0]),datasets:[barDs('Perdidos',lsTop.map(x=>x[1].n),lsTop.map(x=>x[0].startsWith('Sem motivo')?css('--muted'):css('--s2')),{maxBarThickness:20})]},options:hbarOpts()});
+  $('#lossTable').innerHTML='<tr><th>Motivo</th><th class="n">Perdidos</th><th class="n">% dos perdidos</th><th class="n">Valor perdido</th></tr>'+
+    ls.map(([k,r])=>`<tr><td>${esc(k)}</td><td class="n">${fmtN(r.n)}</td><td class="n">${fmtP(r.n/lost.length)}</td><td class="n">${fmtR(r.v)}</td></tr>`).join('')+
+    (ls.length?'':'<tr><td colspan="4" class="note">Nenhum negócio perdido no período.</td></tr>');
+  // origem
+  const og=groupStatus(list,d=>originName(d.origin)).sort((a,b)=>b.n-a.n);
+  const ogTop=og.slice(0,10);
+  const stk={stacked:true}, gap={borderColor:css('--surface'),borderWidth:{right:2}};
+  chart('chOrigin',{type:'bar',data:{labels:ogTop.map(r=>r.k),datasets:[barDs('Vendido',ogTop.map(r=>r.w),css('--s1'),{...gap,maxBarThickness:22}),barDs('Perdido',ogTop.map(r=>r.l),css('--s2'),{...gap,maxBarThickness:22}),barDs('Em aberto',ogTop.map(r=>r.o),css('--s3'),{...gap,maxBarThickness:22})]},
+    options:baseOpts({indexAxis:'y',interaction:{mode:'index',axis:'y',intersect:false},scales:{x:{...baseOpts().scales.y,...stk},y:{...baseOpts().scales.x,...stk,ticks:{color:css('--text-2'),autoSkip:false}}}})});
+  $('#originTable').innerHTML='<tr><th>Origem</th><th class="n">Negócios</th><th class="n">Vendidos</th><th class="n">Conv. real</th><th class="n">Valor vendido</th><th class="n">Ticket vendido</th></tr>'+
+    og.map(r=>`<tr><td>${esc(r.k)}</td><td class="n">${fmtN(r.n)}</td><td class="n">${fmtN(r.w)}</td><td class="n">${fmtP(r.w/(r.w+r.l))}</td><td class="n">${fmtR(r.v)}</td><td class="n">${r.w?fmtR(r.v/r.w):'–'}</td></tr>`).join('');
+  // ciclo de venda
+  const won=list.filter(d=>d.status===2&&d.finished), lostF=lost.filter(d=>d.finished);
+  const cw=won.map(cycle), cl=lostF.map(cycle);
+  $('#kpisCycle').innerHTML=kpi('Ciclo médio até a venda',isFinite(avg(cw))?fmtN(Math.round(avg(cw)))+' dias':'–',`${fmtN(cw.length)} negócios vendidos`)+
+    kpi('Ciclo mediano até a venda',isFinite(median(cw))?fmtN(Math.round(median(cw)))+' dias':'–','metade das vendas fecha em até este prazo')+
+    kpi('Ciclo médio até a perda',isFinite(avg(cl))?fmtN(Math.round(avg(cl)))+' dias':'–',`${fmtN(cl.length)} negócios perdidos`)+
+    kpi('Vendas em até 7 dias',cw.length?fmtP(cw.filter(x=>x<=7).length/cw.length):'–','do total de vendas');
+  const byK=(fn,min=1)=>{const g={}; won.forEach(d=>{const k=fn(d); (g[k]||(g[k]=[])).push(cycle(d));}); return Object.entries(g).filter(([,a])=>a.length>=min).map(([k,a])=>[k,avg(a),a.length]).sort((a,b)=>a[1]-b[1]);};
+  const daysFmt=v=>fmtN(Math.round(v))+' dias';
+  const ce=byK(d=>empName(d.emp));
+  chart('chCycleEmp',{type:'bar',data:{labels:ce.map(x=>x[0]),datasets:[barDs('Dias',ce.map(x=>x[1]),css('--s1'),{maxBarThickness:20})]},options:hbarOpts(false,daysFmt)});
+  const co=byK(d=>uName(d.owner),3).slice(0,15);
+  chart('chCycleOwn',{type:'bar',data:{labels:co.map(x=>x[0]),datasets:[barDs('Dias',co.map(x=>x[1]),css('--s1'),{maxBarThickness:18})]},options:hbarOpts(false,daysFmt)});
+  // recorrente x pontual (vendidos no período)
+  const tg={}; won.forEach(d=>{const k=tipoName(d.tipo); const r=tg[k]||(tg[k]={n:0,v:0}); r.n++; r.v+=d.amount;});
+  const totV=won.reduce((s,d)=>s+d.amount,0);
+  $('#kpisTipo').innerHTML=['Recorrente','Pontual','Não informado'].map(k=>{const r=tg[k]||{n:0,v:0}; return kpi(k,fmtRk(r.v),`${fmtN(r.n)} vendas · ${fmtP(totV?r.v/totV:NaN)} do vendido`);}).join('');
+  const months=monthsBetween(F.de.slice(0,7),F.ate.slice(0,7)).slice(-24);
+  const mt=Object.fromEntries(months.map(m=>[m,{Recorrente:0,Pontual:0,'Não informado':0}]));
+  won.forEach(d=>{const k=refDate(d,F.base).slice(0,7); if(mt[k]) mt[k][tipoName(d.tipo)]+=d.amount;});
+  const g2={borderColor:css('--surface'),borderWidth:{top:2}};
+  chart('chTipo',{type:'bar',data:{labels:months.map(mLabel),datasets:[barDs('Recorrente',months.map(m=>mt[m].Recorrente),css('--s1'),g2),barDs('Pontual',months.map(m=>mt[m].Pontual),css('--s3'),g2),barDs('Não informado',months.map(m=>mt[m]['Não informado']),css('--muted'),g2)]},
+    options:baseOpts({plugins:{...baseOpts().plugins,tooltip:moneyTip},scales:{x:{...baseOpts().scales.x,stacked:true},y:{...baseOpts().scales.y,stacked:true,ticks:{color:css('--text-2'),...moneyTicks}}}})});
+}
+
+// ---------- mapa ----------
+let mapList=[], selUF=null;
+function renderMap(list){
+  mapList=list;
+  const mode=$('#mapMode').value; const sets={};
+  list.forEach(d=>{ if(mode==='won' && d.status!==2) return; const uf=contacts[d.contact]?.[1]; if(!uf) return; (sets[uf]||(sets[uf]=new Set())).add(d.contact); });
+  const cnt=Object.fromEntries(Object.entries(sets).map(([k,s])=>[k,s.size]));
+  const max=Math.max(1,...Object.values(cnt));
+  const steps=['--seq1','--seq2','--seq3','--seq4','--seq5'].map(css);
+  // escala logarítmica: a concentração em AL é muito maior que nos demais estados
+  const col = v => !v ? css('--seq0') : steps[Math.min(4,Math.floor(Math.log(v)/Math.log(max+1)*5))];
+  const lbl = mode==='won'?'clientes':'empresas';
+  $('#map').innerHTML=`<svg viewBox="0 0 ${BRMAP.w} ${BRMAP.h}" role="img" aria-label="Mapa do Brasil por estado">`+
+    Object.entries(BRMAP.s).map(([uf,s])=>`<path d="${s.d}" fill="${col(cnt[uf]||0)}" data-uf="${uf}" data-t="${esc(s.n)} (${uf}): ${fmtN(cnt[uf]||0)} ${lbl}" class="${uf===selUF?'sel':''}"></path>`).join('')+'</svg>';
+  const bounds=[0,1,2,3,4].map(i=>Math.ceil(Math.pow(max+1,i/5)));
+  $('#mapLeg').innerHTML='Menos '+steps.map((c,i)=>`<i style="background:${c}" title="≥ ${bounds[i]}"></i>`).join('')+' Mais · sem registro: <i style="background:'+css('--seq0')+';border:1px solid var(--border)"></i>';
+  const tot=Object.values(cnt).reduce((a,b)=>a+b,0);
+  $('#ufTable').innerHTML='<tr><th>Estado</th><th class="n">'+(mode==='won'?'Clientes':'Empresas')+'</th><th class="n">% do total</th></tr>'+
+    Object.entries(cnt).sort((a,b)=>b[1]-a[1]).map(([uf,v])=>`<tr data-uf="${uf}" style="cursor:pointer"><td>${esc(BRMAP.s[uf]?.n||uf)} (${uf})</td><td class="n">${fmtN(v)}</td><td class="n">${fmtP(v/tot)}</td></tr>`).join('');
+}
+const tip=$('#tip');
+$('#map').addEventListener('mousemove',e=>{const t=e.target.dataset?.t; if(!t){tip.style.display='none';return;} tip.textContent=t; tip.style.display='block'; tip.style.left=Math.min(innerWidth-tip.offsetWidth-8,e.clientX+14)+'px'; tip.style.top=(e.clientY+14)+'px';});
+$('#map').addEventListener('mouseleave',()=>tip.style.display='none');
+$('#map').addEventListener('click',e=>{const uf=e.target.dataset?.uf; if(!uf) return; selUF=uf; document.querySelectorAll('#map path').forEach(p=>p.classList.toggle('sel',p.dataset.uf===uf)); showUF(uf); $('#ufCard').scrollIntoView({behavior:'smooth',block:'start'});});
+$('#ufTable').addEventListener('click',e=>{const tr=e.target.closest('tr[data-uf]'); if(!tr) return; $('#map path[data-uf="'+tr.dataset.uf+'"]')?.dispatchEvent(new MouseEvent('click',{bubbles:true}));});
+let ufRows=[];
+function showUF(uf){
+  const mode=$('#mapMode').value, by=new Map();
+  for(const d of mapList){ if(contacts[d.contact]?.[1]!==uf) continue; if(mode==='won' && d.status!==2) continue;
+    const r=by.get(d.contact)||{id:d.contact,n:0,w:0,l:0,o:0,v:0,last:'',owners:new Set()}; r.n++; if(d.status===2){r.w++; r.v+=d.amount;} else if(d.status===3) r.l++; else r.o++;
+    if(d.created>r.last) r.last=d.created; r.owners.add(uName(d.owner)); by.set(d.contact,r); }
+  ufRows=[...by.values()].sort((a,b)=>b.v-a.v||b.n-a.n);
+  $('#ufCard').style.display='';
+  $('#ufTitle').textContent=`${BRMAP.s[uf]?.n||uf} (${uf}) · ${fmtN(ufRows.length)} ${mode==='won'?'clientes com venda':'empresas prospectadas'} no período`;
+  $('#ufList').innerHTML='<tr><th>Cliente</th><th>Setor (CNAE)</th><th>Responsável</th><th class="n">Negócios</th><th class="n">Vendidos</th><th class="n">Perdidos</th><th class="n">Em aberto</th><th class="n">Valor vendido</th><th>Último negócio</th></tr>'+
+    (ufRows.length? ufRows.map(r=>`<tr><td><a class="pl" href="${urlClient(r.id)}" target="_blank" rel="noopener">${esc(cName(r.id))}</a></td><td>${cnaeSec(contacts[r.id]?.[3])}</td><td>${esc([...r.owners].join(', '))}</td><td class="n">${r.n}</td><td class="n">${r.w}</td><td class="n">${r.l}</td><td class="n">${r.o}</td><td class="n">${fmtR(r.v)}</td><td>${brDate(r.last)}</td></tr>`).join('')
+     : '<tr><td colspan="9" class="note">Nenhum cliente neste estado com os filtros atuais.</td></tr>');
+}
+$('#ufClose').onclick=()=>{selUF=null; $('#ufCard').style.display='none'; document.querySelectorAll('#map path.sel').forEach(p=>p.classList.remove('sel'));};
+$('#ufExport').onclick=()=>exportXlsx(ufRows.map(r=>({'Cliente':cName(r.id),'UF':selUF,'Setor (CNAE)':cnaeSec(contacts[r.id]?.[3]),'Responsável':[...r.owners].join(', '),'Negócios':r.n,'Vendidos':r.w,'Perdidos':r.l,'Em aberto':r.o,'Valor vendido':r.v,'Último negócio':brDate(r.last),'Link Ploomes':urlClient(r.id)})),'Clientes '+selUF,`clientes-${selUF}.xlsx`);
+
+// ---------- negócios em aberto (visão geral) ----------
+let openList=[], openAll=false; const openOpened=new Set(); const OPEN_N=10;
+function openRowsFiltered(){ const q=$('#openSearch').value.trim().toLowerCase();
+  const st=+$('#openStale').value;
+  return openList.filter(d=>!st || daysSince(d.updated||d.created)>st).filter(d=>!q || cName(d.contact).toLowerCase().includes(q) || d.title.toLowerCase().includes(q) || uName(d.owner).toLowerCase().includes(q))
+    .sort((a,b)=>b.amount-a.amount || a.created.localeCompare(b.created)); }
+function renderOpen(){
+  const rows=openRowsFiltered(), tot=rows.reduce((s,d)=>s+d.amount,0);
+  $('#openTitle').textContent=`Negócios em aberto · ${fmtN(rows.length)} · ${fmtR(tot)}`;
+  const show=openAll?rows:rows.slice(0,OPEN_N);
+  const stale=openList.filter(d=>daysSince(d.updated||d.created)>STALE_DAYS); const staleV=stale.reduce((s,d)=>s+d.amount,0);
+  $('#staleAlert').innerHTML = stale.length ? `⚠ <b style="color:var(--crit)">${fmtN(stale.length)} negócios parados</b> (sem atualização há mais de ${STALE_DAYS} dias), somando ${fmtR(staleV)}. Use o filtro ao lado para listá-los.` : '';
+  $('#openTable').innerHTML='<tr><th></th><th>Cliente</th><th>Negócio</th><th>Empresa</th><th>Responsável</th><th>Etapa</th><th class="n">Dias em aberto</th><th class="n">Dias sem atualização</th><th class="n">Valor</th></tr>'+
+    show.map(d=>{const age=daysSince(d.created), idle=daysSince(d.updated||d.created), op=openOpened.has(d.id), qs=quotesByDeal.get(d.id)||[];
+      return `<tr class="row ${op?'open':''}" data-id="${d.id}"><td><span class="caret">▸</span></td><td><a class="pl" href="${urlClient(d.contact)}" target="_blank" rel="noopener">${esc(cName(d.contact))}</a></td><td><a class="pl" href="${urlDeal(d.id)}" target="_blank" rel="noopener">${esc(d.title||'Negócio '+d.id)}</a></td><td>${esc(empName(d.emp))}</td><td>${esc(uName(d.owner))}</td><td>${esc(stageName(d.stage))}</td><td class="n">${fmtN(age)}</td><td class="n ${idle>STALE_DAYS?'age-hi':''}">${fmtN(idle)}${idle>STALE_DAYS?'<span class="stale-tag">parado</span>':''}</td><td class="n">${fmtR(d.amount)}</td></tr>`+
+      (op?`<tr class="det"><td></td><td colspan="8"><b>Funil:</b> ${esc(pipeName(d.pipe))} &nbsp;·&nbsp; <b>Criado em:</b> ${brDate(d.created)} &nbsp;·&nbsp; <b>Última atualização:</b> ${brDate(d.updated)||'—'} &nbsp;·&nbsp; <b>UF:</b> ${contacts[d.contact]?.[1]||'—'} &nbsp;·&nbsp; <b>Setor:</b> ${cnaeSec(contacts[d.contact]?.[3])}<br><b>Propostas:</b> ${qs.length? qs.map(q=>`${brDate(q[5])} (${fmtR(q[4])})`).join(', ') : 'nenhuma'}</td></tr>`:'');}).join('')+
+    (rows.length?'':'<tr><td colspan="9" class="note">Nenhum negócio em aberto com os filtros atuais.</td></tr>');
+  const more=$('#openMore'); more.style.display=rows.length>OPEN_N?'':'none'; more.textContent=openAll?'Recolher':`Expandir · ver todos os ${fmtN(rows.length)}`;
+}
+$('#openTable').addEventListener('click',e=>{ if(e.target.closest('a')) return; const tr=e.target.closest('tr.row'); if(!tr) return; const id=+tr.dataset.id; openOpened.has(id)?openOpened.delete(id):openOpened.add(id); renderOpen(); });
+$('#openMore').onclick=()=>{openAll=!openAll; renderOpen();};
+$('#openSearch').oninput=renderOpen;
+$('#openStale').onchange=renderOpen;
+const STALE_DAYS=30;
+$('#openExport').onclick=()=>{const rows=openRowsFiltered(); if(!rows.length) return; exportXlsx(rows.map(d=>({'Cliente':cName(d.contact),'Negócio':d.title,'Empresa':empName(d.emp),'Responsável':uName(d.owner),'Funil':pipeName(d.pipe),'Etapa':stageName(d.stage),'Criado em':brDate(d.created),'Última atualização':brDate(d.updated),'Dias em aberto':daysSince(d.created),'Dias sem atualização':daysSince(d.updated||d.created),'Valor':d.amount,'Propostas':(quotesByDeal.get(d.id)||[]).length,'UF':contacts[d.contact]?.[1]||'','Link do negócio':urlDeal(d.id),'Link do cliente':urlClient(d.contact)})),'Em aberto','negocios-em-aberto.xlsx');};
+
+// ---------- tabela equipe ----------
+let ownRows=[], ownSort=['vendido',-1];
+const OWN_COLS=[['nome','Responsável',v=>esc(v)],['empresas','Empresas',fmtN],['propostas','Propostas',fmtN],['n','Negócios',fmtN],['vendas','Vendas',fmtN],['perdidos','Perdidos',fmtN],
+  ['conv','Conversão',fmtP],['convReal','Conv. real',fmtP],['negociado','Negociado',fmtR],['vendido','Vendido',fmtR],['tmV','Ticket vendido',v=>fmtR(v||0)],['tmP','Ticket perdido',v=>fmtR(v||0)]];
+function renderOwnTable(){
+  const [k,dir]=ownSort; const rows=[...ownRows].sort((a,b)=>{const x=a[k],y=b[k]; return (typeof x==='string'?x.localeCompare(y):((isFinite(x)?x:-1)-(isFinite(y)?y:-1)))*dir;});
+  $('#ownTable').innerHTML='<tr>'+OWN_COLS.map(([c,l],i)=>`<th data-k="${c}" class="${i?'n':''}">${l}${k===c?(dir<0?' ↓':' ↑'):''}</th>`).join('')+'</tr>'+
+    rows.map(r=>'<tr>'+OWN_COLS.map(([c,,f],i)=>`<td class="${i?'n':''}">${f(r[c])}</td>`).join('')+'</tr>').join('');
+}
+$('#ownTable').addEventListener('click',e=>{const k=e.target.dataset.k; if(!k) return; ownSort=[k, ownSort[0]===k? -ownSort[1] : -1]; renderOwnTable();});
+
+// ---------- tabela negócios ----------
+let curList=[];
+const ST={1:['Em aberto','o'],2:['Vendido','g'],3:['Perdido','l']};
+function renderDeals(){
+  const q=$('#dSearch').value.trim().toLowerCase();
+  const rows=curList.filter(d=>!q || cName(d.contact).toLowerCase().includes(q) || d.title.toLowerCase().includes(q)).sort((a,b)=>b.created.localeCompare(a.created));
+  $('#dCount').textContent=fmtN(rows.length)+' negócios'+(rows.length>500?' (mostrando 500 mais recentes)':'');
+  $('#dealTable').innerHTML='<tr><th>Criado</th><th>Cliente</th><th>Título</th><th>Empresa</th><th>Responsável</th><th>Funil</th><th>Status</th><th>Fechado</th><th class="n">Valor</th></tr>'+
+    rows.slice(0,500).map(d=>`<tr><td>${d.created.split('-').reverse().join('/')}</td><td>${esc(cName(d.contact))}</td><td>${esc(d.title)}</td><td>${esc(empName(d.emp))}</td><td>${esc(uName(d.owner))}</td><td>${esc(pipeName(d.pipe))}</td><td><span class="pill ${ST[d.status][1]}">${ST[d.status][0]}</span></td><td>${d.finished?d.finished.split('-').reverse().join('/'):''}</td><td class="n">${fmtR(d.amount)}</td></tr>`).join('');
+}
+$('#dSearch').oninput=renderDeals;
+
+// ---------- cadastro de metas ----------
+const yNow=new Date().getFullYear();
+$('#gYear').innerHTML=[yNow-1,yNow,yNow+1].map(y=>`<option ${y===yNow?'selected':''}>${y}</option>`).join('');
+$('#gYear').onchange=renderGoalsTable;
+const GOAL_COLS=[['total','Total Soma']].concat(Object.entries(DATA.empresas).map(([k,v])=>[k,v.replace(/^SOMA[ -]+/,'').slice(0,22)]));
+function renderGoalsTable(){
+  const y=$('#gYear').value;
+  $('#gTable').innerHTML='<tr><th>Mês</th>'+GOAL_COLS.map(([,l])=>`<th class="n">${esc(l)}</th>`).join('')+'</tr>'+
+    MES.map((m,i)=>{const ym=`${y}-${String(i+1).padStart(2,'0')}`; const g=GOALS[ym]||{};
+      return `<tr><td>${m}/${y}</td>`+GOAL_COLS.map(([k])=>`<td class="n"><input class="goal-in" type="number" min="0" step="1000" data-ym="${ym}" data-k="${k}" value="${g[k]??''}"></td>`).join('')+'</tr>';}).join('');
+}
+$('#gTable').addEventListener('change',e=>{const i=e.target; if(!i.dataset.ym) return; const g=GOALS[i.dataset.ym]||(GOALS[i.dataset.ym]={}); if(i.value==='') delete g[i.dataset.k]; else g[i.dataset.k]=+i.value; store.set('somaGoals',GOALS); render();});
+$('#gExport').onclick=()=>{const b=new Blob([JSON.stringify(GOALS,null,2)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='metas.json'; a.click();};
+$('#gImport').onclick=()=>{const t=prompt('Cole o conteúdo do metas.json'); if(!t) return; try{GOALS=JSON.parse(t); store.set('somaGoals',GOALS); render();}catch(e){alert('JSON inválido');}};
+
+// ---------- navegação e tema ----------
+$('#nav').addEventListener('click',e=>{const p=e.target.dataset.p; if(!p) return; document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b===e.target)); document.querySelectorAll('.page').forEach(s=>s.classList.toggle('on',s.id==='p-'+p)); store.set('somaTab',p); Object.values(charts).forEach(c=>c.resize());});
+const savedTab=store.get('somaTab',null); if(savedTab) document.querySelector(`#nav button[data-p="${savedTab}"]`)?.click();
+$('#themeBtn').onclick=()=>{const dark=matchMedia('(prefers-color-scheme: dark)').matches; const cur=document.documentElement.dataset.theme || (dark?'dark':'light'); document.documentElement.dataset.theme = cur==='dark'?'light':'dark'; render();};
+document.addEventListener('click',e=>document.querySelectorAll('details.multi[open]').forEach(d=>{if(!d.contains(e.target)) d.open=false;}));
+
+render();
+</script>
+</body>
+</html>
