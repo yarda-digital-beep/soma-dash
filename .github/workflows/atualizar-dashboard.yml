@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  actions: write
   pages: write
   id-token: write
 
@@ -46,6 +47,12 @@ jobs:
           mkdir -p site && python3 src/build.py site/index.html
           printf 'User-agent: *\nDisallow: /\n' > site/robots.txt
       # Publica no GitHub Pages (ative em Settings > Pages > Source: GitHub Actions)
+      # O GitHub desativa agendamentos de repositórios públicos após 60 dias sem commits.
+      # Reativar o workflow a cada execução mantém a atualização diária funcionando.
+      - name: Manter o agendamento ativo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/atualizar-dashboard.yml/enable" || echo "::warning::não foi possível renovar o agendamento"
       - name: Preparar GitHub Pages
         uses: actions/upload-pages-artifact@v3
         with:
