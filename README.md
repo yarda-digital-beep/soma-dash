@@ -5,7 +5,7 @@ Dashboard HTML com dados do Ploomes (negócios, propostas, empresas, motivos de 
 ## Como funciona
 - `src/fetch_ploomes.py` busca os dados na API do Ploomes e gera `data.json`.
 - `src/build.py` junta `template.html` + `data.json` + `brmap.json` (mapa) + `metas.json` + `logo.webp` em um único `index.html`.
-- `.github/workflows/atualizar-dashboard.yml` roda às 12:00 UTC (09:00 BRT), sempre que o código em `main` muda, ou manualmente.
+- `.github/workflows/atualizar-dashboard.yml` roda às 08:50 (Brasília), com uma rodada reserva às 09:20 que só executa se a primeira não tiver dado certo; também roda quando o código em `main` muda, ou manualmente.
 - O HTML gerado é publicado no GitHub Pages (o endereço aparece em Settings > Pages, visível só para administradores).
 
 ## Configuração

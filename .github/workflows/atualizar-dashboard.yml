@@ -2,7 +2,10 @@ name: Atualizar dashboard comercial
 
 on:
   schedule:
-    - cron: "0 12 * * *"   # 09:00 em Brasília (UTC-3)
+    # Horário cheio é o mais congestionado no GitHub e às vezes o disparo é descartado.
+    # Rodada principal às 08:50 (fica pronta perto das 09:00) e reserva às 09:20, que só roda se a principal falhar.
+    - cron: "50 11 * * *"   # 08:50 em Brasília (UTC-3)
+    - cron: "20 12 * * *"   # 09:20 em Brasília: reserva
   workflow_dispatch: {}
   push:
     branches: [main]
@@ -19,7 +22,26 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Na rodada reserva (09:20), só segue se ainda não houve atualização com sucesso hoje.
+  guard:
+    runs-on: ubuntu-latest
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" = "20 12 * * *" ]; then
+            hoje=$(date -u +%Y-%m-%d)
+            n=$(gh api "repos/${{ github.repository }}/actions/workflows/atualizar-dashboard.yml/runs?per_page=20" --jq "[.workflow_runs[] | select(.conclusion==\"success\" and .created_at >= \"${hoje}T11:00:00Z\")] | length")
+            echo "Execuções com sucesso hoje: $n"
+            if [ "$n" -gt 0 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "Dashboard já atualizado hoje; rodada reserva encerrada."; fi
+          fi
+
   build:
+    needs: guard
+    if: needs.guard.outputs.skip != 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
