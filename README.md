@@ -36,7 +36,9 @@ Chave = mês; `total` = Soma inteira; demais chaves = Id da opção do campo "Em
 | 401130219 | SOMA TREINAMENTOS |
 | 401130218 | SOMAR SOLUCOES |
 
-Também é possível cadastrar na aba **Metas** do dashboard e usar "Exportar metas.json".
+Também é possível cadastrar na aba **Metas** do dashboard e usar "Exportar metas.json". O que é digitado na aba fica só no navegador de quem digitou; para valer para todos, exporte e grave o conteúdo em `src/metas.json`.
+
+Na aba **Metas** o dashboard mostra meta x realizado no total, por empresa (tabela) e por empresa e mês (matriz), respeitando os filtros de período e empresa. O realizado é o valor vendido pela data de fechamento, e o % compara só os meses que têm meta cadastrada.
 
 ## Rodar localmente
 ```bash

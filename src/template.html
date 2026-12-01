@@ -64,6 +64,7 @@ details.multi label{align-items:flex-start;text-align:left;line-height:1.3;paddi
 main{padding:22px 24px 40px;max-width:1440px;margin:0 auto}
 .page{display:none}.page.on{display:block}
 .grid{display:grid;gap:14px}
+.grid>*{min-width:0}
 .k4{grid-template-columns:repeat(auto-fit,minmax(190px,1fr))}
 .c2{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
 .card{background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:18px}
@@ -94,6 +95,13 @@ td.n,th.n{text-align:right}
 .legend i{width:26px;height:10px;border-radius:2px;display:inline-block}
 #tip{position:fixed;pointer-events:none;background:var(--brand-900);color:#fff;padding:6px 11px;border-radius:8px;font-size:13.5px;display:none;z-index:50;white-space:nowrap}
 .goal-in{width:130px;text-align:right}
+.gbar{display:inline-block;width:90px;height:8px;background:var(--surface-2);border-radius:4px;overflow:hidden;vertical-align:middle;margin-right:8px}
+.gbar>i{display:block;height:100%;border-radius:4px}
+.gmx td.n{line-height:1.25}
+.gmx td:first-child,.gmx th:first-child{position:sticky;left:0;background:var(--surface);z-index:1}
+.gmx td small{display:block;color:var(--muted);font-size:11.5px;font-weight:400}
+.gmx .ok{color:var(--good);font-weight:700}.gmx .mid{color:var(--warn,#c98a00);font-weight:700}.gmx .low{color:var(--crit);font-weight:700}
+tr.tot td{font-weight:700;border-top:2px solid var(--border)}
 .head-row{display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap}
 .head-row .grow{flex:1;min-width:200px}
 .btn{font:inherit;font-size:13.5px;font-weight:600;padding:7px 14px;border-radius:999px;border:1px solid var(--brand-500);background:var(--surface);color:var(--accent);cursor:pointer;white-space:nowrap}
@@ -207,6 +215,11 @@ body.locked #login{display:flex}
       <div class="tw" style="max-height:420px"><table id="gTable"></table></div>
     </div>
   </div>
+  <div class="card" style="margin-top:14px"><h3>Meta x realizado por empresa</h3><div class="sub" id="gEmpSub">Empresas marcadas no filtro · período selecionado · realizado pela data de fechamento</div>
+    <div class="tw"><table id="gEmpTable"></table></div></div>
+  <div class="card" style="margin-top:14px"><h3>Meta x realizado por empresa e mês</h3><div class="sub">% da meta atingido em cada mês · abaixo, realizado / meta</div>
+    <div class="tw"><table id="gMatrix" class="gmx"></table></div>
+    <div class="note" id="gMatrixNote"></div></div>
 </section>
 
 <!-- MERCADO -->
@@ -385,7 +398,10 @@ function metrics(list, F){
 }
 
 // ---------- metas ----------
-let GOALS = store.get('somaGoals', null) || JSON.parse(JSON.stringify(GOALS_DEFAULT));
+// metas do arquivo metas.json + ajustes feitos neste navegador (o navegador prevalece mês a mês)
+let GOALS = (()=>{ const g=JSON.parse(JSON.stringify(GOALS_DEFAULT)); const loc=store.get('somaGoals',null)||{}; for(const [m,v] of Object.entries(loc)) g[m]={...(g[m]||{}),...v}; return g; })();
+// meta de uma empresa (id ou 'none') num mês
+const goalEmp = (ym, e) => +((GOALS[ym]||{})[e]||0);
 const goalFor = (ym, F) => {
   const g = GOALS[ym]; if(!g) return 0;
   const allEmp = F.emp.size === empItems.length;
@@ -466,21 +482,25 @@ function render(){
   const realIn = realBase.filter(d=>d.finished>=F.de && d.finished<=F.ate).reduce((s,d)=>s+d.amount,0);
   const pMonths = monthsBetween(F.de.slice(0,7),F.ate.slice(0,7));
   const meta = pMonths.reduce((s,m)=>s+goalFor(m,F),0);
-  const pct = meta? realIn/meta : NaN;
+  // o % compara só os meses que têm meta (evita 300% quando só parte do período tem meta)
+  const gMonths = new Set(pMonths.filter(m=>goalFor(m,F)>0));
+  const realG = gMonths.size===pMonths.length ? realIn : realBase.filter(d=>d.finished>=F.de && d.finished<=F.ate && gMonths.has(d.finished.slice(0,7))).reduce((s,d)=>s+d.amount,0);
+  const pct = meta? realG/meta : NaN;
   const metaHtml = meta
     ? `<h3>Meta do período</h3><div class="sub">${pMonths.length} mês(es) · realizado pela data de fechamento</div>
        <div class="kpi"><div class="val">${fmtP(pct)}</div></div>
        <div class="bar"><i style="width:${Math.min(100,pct*100||0)}%;background:${pct>=1?css('--good'):css('--s1')}"></i></div>
-       <div style="display:flex;justify-content:space-between;color:var(--text-2);font-size:13px"><span>Realizado <b style="color:var(--text)">${fmtR(realIn)}</b></span><span>Meta <b style="color:var(--text)">${fmtR(meta)}</b></span></div>
-       <div class="note">${pct>=1?'✔ Meta atingida':'Faltam '+fmtR(Math.max(0,meta-realIn))+' para a meta'}</div>`
+       <div style="display:flex;justify-content:space-between;color:var(--text-2);font-size:13px"><span>Realizado <b style="color:var(--text)">${fmtR(realG)}</b></span><span>Meta <b style="color:var(--text)">${fmtR(meta)}</b></span></div>
+       <div class="note">${pct>=1?'✔ Meta atingida':'Faltam '+fmtR(Math.max(0,meta-realG))+' para a meta'}${gMonths.size<pMonths.length?` · considera só os ${gMonths.size} mês(es) com meta`:''}</div>`
     : `<h3>Meta do período</h3><div class="sub">Nenhuma meta cadastrada para estes meses</div><div class="kpi"><div class="val">${fmtRk(realIn)}</div><div class="hint">vendido no período (por fechamento)</div></div><div class="note">Cadastre as metas na aba <b>Metas</b>.</div>`;
   $('#metaCard').innerHTML = metaHtml;
-  $('#kpisMeta').innerHTML = kpi('Meta do período',meta?fmtR(meta):'—')+kpi('Realizado',fmtR(realIn))+kpi('% da meta atingido',meta?fmtP(pct):'—')+kpi('Falta para a meta',meta?fmtR(Math.max(0,meta-realIn)):'—');
+  $('#kpisMeta').innerHTML = kpi('Meta do período',meta?fmtR(meta):'—')+kpi('Realizado',fmtR(meta?realG:realIn),meta&&gMonths.size<pMonths.length?`nos ${gMonths.size} mês(es) com meta · ${fmtRk(realIn)} no período todo`:'')+kpi('% da meta atingido',meta?fmtP(pct):'—')+kpi('Falta para a meta',meta?fmtR(Math.max(0,meta-realG)):'—');
   const mm = pMonths.slice(-24);
   const realBy = Object.fromEntries(mm.map(m=>[m,0])); realBase.forEach(d=>{const k=d.finished.slice(0,7); if(k in realBy) realBy[k]+=d.amount;});
   chart('chMeta',{type:'bar',data:{labels:mm.map(mLabel),datasets:[barDs('Realizado',mm.map(m=>realBy[m]),css('--s1')),{type:'line',label:'Meta',data:mm.map(m=>goalFor(m,F)||null),borderColor:css('--s2'),backgroundColor:css('--s2'),borderWidth:2,pointRadius:4,spanGaps:true}]},
     options:baseOpts({plugins:{...baseOpts().plugins,tooltip:moneyTip},scales:{...baseOpts().scales,y:{...baseOpts().scales.y,ticks:{...baseOpts().scales.y.ticks,...moneyTicks}}}})});
   renderGoalsTable();
+  renderGoalsByEmp(F, realBase, pMonths);
 
   // mercado
   renderMap(list);
@@ -658,6 +678,42 @@ function renderDeals(){
     rows.slice(0,500).map(d=>`<tr><td>${d.created.split('-').reverse().join('/')}</td><td>${esc(cName(d.contact))}</td><td>${esc(d.title)}</td><td>${esc(empName(d.emp))}</td><td>${esc(uName(d.owner))}</td><td>${esc(pipeName(d.pipe))}</td><td><span class="pill ${ST[d.status][1]}">${ST[d.status][0]}</span></td><td>${d.finished?d.finished.split('-').reverse().join('/'):''}</td><td class="n">${fmtR(d.amount)}</td></tr>`).join('');
 }
 $('#dSearch').oninput=renderDeals;
+
+// ---------- metas por empresa e mês ----------
+function renderGoalsByEmp(F, realBase, pMonths){
+  const emps = empItems.filter(([k])=>F.emp.has(k));
+  const pSet = new Set(pMonths);
+  const real = {}; // real[emp][ym]
+  for(const d of realBase){ if(d.finished<F.de || d.finished>F.ate) continue; const e=d.emp==null?'none':String(d.emp), m=d.finished.slice(0,7); (real[e]||(real[e]={}))[m]=(real[e][m]||0)+d.amount; }
+  const cls = p => !isFinite(p)?'':p>=1?'ok':p>=.7?'mid':'low';
+  const pctCell = (r,g) => g ? `<span class="${cls(r/g)}">${fmtP(r/g)}</span>` : '<span style="color:var(--muted)">sem meta</span>';
+  const bar = p => `<span class="gbar"><i style="width:${Math.min(100,(p||0)*100)}%;background:${p>=1?css('--good'):css('--s1')}"></i></span>`;
+  // tabela por empresa
+  let tM=0,tR=0;
+  // rm = realizado só nos meses em que a empresa tem meta (base do %); r = realizado no período inteiro
+  let tRM=0;
+  const rows = emps.map(([k,l])=>{ const meta=pMonths.reduce((s,m)=>s+goalEmp(m,k),0); const rr=real[k]||{};
+      const r=Object.values(rr).reduce((s,v)=>s+v,0), rm=pMonths.reduce((s,m)=>s+(goalEmp(m,k)?(rr[m]||0):0),0); return {k,l,meta,r,rm}; })
+    .filter(x=>x.meta||x.r).sort((a,b)=>b.meta-a.meta||b.r-a.r);
+  rows.forEach(x=>{tM+=x.meta;tR+=x.r;tRM+=x.rm;});
+  const tr = (l,meta,rm,r,c='') => `<tr class="${c}"><td>${esc(l)}</td><td class="n">${meta?fmtR(meta):'—'}</td><td class="n">${meta?fmtR(rm):'—'}</td><td>${meta?bar(rm/meta)+pctCell(rm,meta):pctCell(rm,0)}</td><td class="n">${meta?fmtR(Math.max(0,meta-rm)):'—'}</td><td class="n">${fmtR(r)}</td></tr>`;
+  $('#gEmpTable').innerHTML = '<tr><th>Empresa</th><th class="n">Meta</th><th class="n">Realizado nos meses com meta</th><th>% atingido</th><th class="n">Falta</th><th class="n">Vendido no período</th></tr>'+
+    (rows.length ? rows.map(x=>tr(x.l,x.meta,x.rm,x.r)).join('')+tr('Total das empresas',tM,tRM,tR,'tot') : '<tr><td colspan="6" style="color:var(--muted)">Nenhuma meta ou venda no período para as empresas selecionadas.</td></tr>');
+  $('#gEmpSub').textContent = `${emps.length===empItems.length?'Todas as empresas':emps.length+' empresa(s) do filtro'} · ${pMonths.length} mês(es) · realizado pela data de fechamento`+(F.owner?' · atenção: o realizado considera só o responsável filtrado, a meta é da empresa inteira':'');
+  // matriz empresa x mês (últimos 12 meses do período)
+  // meses com meta cadastrada para alguma empresa selecionada; sem nenhuma meta, mostra todos os meses
+  const withGoal = pMonths.filter(m=>emps.some(([k])=>goalEmp(m,k)));
+  const mm = (withGoal.length ? withGoal : pMonths).slice(-12);
+  const mRows = rows;
+  const colTot = mm.map(m=>({g:mRows.reduce((s,x)=>s+goalEmp(m,x.k),0), r:mRows.reduce((s,x)=>s+(goalEmp(m,x.k)?((real[x.k]||{})[m]||0):0),0)}));
+  const cell = (r,g) => g ? `<td class="n">${pctCell(r,g)}<small>${fmtRk(r)} / ${fmtRk(g)}</small></td>` : `<td class="n"><span style="color:var(--text-2)">${fmtRk(r)}</span><small>sem meta</small></td>`;
+  $('#gMatrix').innerHTML = mRows.length
+    ? '<tr><th>Empresa</th>'+mm.map(m=>`<th class="n">${mLabel(m)}</th>`).join('')+'</tr>'+
+      mRows.map(x=>`<tr><td>${esc(x.l)}</td>`+mm.map(m=>cell((real[x.k]||{})[m]||0, goalEmp(m,x.k))).join('')+'</tr>').join('')+
+      '<tr class="tot"><td>Total</td>'+colTot.map(c=>cell(c.r,c.g)).join('')+'</tr>'
+    : '<tr><td style="color:var(--muted)">Nenhuma meta ou venda no período para as empresas selecionadas.</td></tr>';
+  $('#gMatrixNote').textContent = (!withGoal.length?'Nenhuma meta cadastrada no período; mostrando só o vendido. ':withGoal.length<pMonths.length?'Mostrando só os meses do período que têm meta. ':'')+(mm.length<(withGoal.length||pMonths.length)?'Limitado aos 12 últimos meses. ':'')+'Total: só empresas com meta no mês. Verde: meta atingida · amarelo: 70% ou mais · vermelho: abaixo de 70%.';
+}
 
 // ---------- cadastro de metas ----------
 const yNow=new Date().getFullYear();
