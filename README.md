@@ -5,7 +5,7 @@ Dashboard HTML com dados do Ploomes (negócios, propostas, empresas, motivos de 
 ## Como funciona
 - `src/fetch_ploomes.py` busca os dados na API do Ploomes e gera `data.json`.
 - `src/build.py` junta `template.html` + `data.json` + `brmap.json` (mapa) + `metas.json` + `logo.webp` em um único `index.html`.
-- `.github/workflows/atualizar-dashboard.yml` roda às 07:23 (Brasília), com uma rodada reserva às 08:13 que só executa se a primeira não tiver dado certo; como o GitHub atrasa os disparos em até ~1h, o dashboard fica pronto antes das 09:00; também roda quando o código em `main` muda, ou manualmente.
+- `.github/workflows/atualizar-dashboard.yml` tem tentativas agendadas às 05:07, 06:37, 07:23, 08:13 e 08:41 (Brasília). O agendamento do GitHub atrasa ou descarta disparos, então a primeira que rodar atualiza o dashboard e as demais do dia se encerram sozinhas; também roda quando o código em `main` muda, ou manualmente.
 - O HTML gerado é publicado no GitHub Pages (o endereço aparece em Settings > Pages, visível só para administradores).
 
 ## Configuração
@@ -36,7 +36,9 @@ Chave = mês; `total` = Soma inteira; demais chaves = Id da opção do campo "Em
 | 401130219 | SOMA TREINAMENTOS |
 | 401130218 | SOMAR SOLUCOES |
 
-Também é possível cadastrar na aba **Metas** do dashboard e usar "Exportar metas.json".
+Também é possível cadastrar na aba **Metas** do dashboard e usar "Exportar metas.json". O que é digitado na aba fica só no navegador de quem digitou; para valer para todos, exporte e grave o conteúdo em `src/metas.json`.
+
+Na aba **Metas** o dashboard mostra meta x realizado no total, por empresa (tabela) e por empresa e mês (matriz), respeitando os filtros de período e empresa. O realizado é o valor vendido pela data de fechamento, e o % compara só os meses que têm meta cadastrada.
 
 ## Rodar localmente
 ```bash

@@ -2,11 +2,14 @@ name: Atualizar dashboard comercial
 
 on:
   schedule:
-    # Horário cheio é o mais congestionado no GitHub e às vezes o disparo é descartado.
-    # O GitHub costuma atrasar os disparos em até ~1h, então agendamos cedo para estar pronto antes das 09:00.
-    # Rodada principal às 07:23 e reserva às 08:13, que só roda se a principal ainda não tiver dado certo.
-    - cron: "23 10 * * *"   # 07:23 em Brasília (UTC-3)
-    - cron: "13 11 * * *"   # 08:13 em Brasília: reserva
+    # O agendamento do GitHub é pouco confiável: os disparos chegam com horas de atraso ou são descartados.
+    # Por isso há várias tentativas entre 05:00 e 08:40 (Brasília). A primeira que rodar atualiza o dashboard
+    # e as seguintes do mesmo dia se encerram sozinhas (job "guard").
+    - cron: "7 8 * * *"     # 05:07 em Brasília (UTC-3)
+    - cron: "37 9 * * *"    # 06:37
+    - cron: "23 10 * * *"   # 07:23
+    - cron: "13 11 * * *"   # 08:13
+    - cron: "41 11 * * *"   # 08:41
   workflow_dispatch: {}
   push:
     branches: [main]
@@ -23,7 +26,8 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Na rodada reserva (08:13), só segue se ainda não houve atualização com sucesso hoje.
+  # Rodadas agendadas: só segue se ainda não houve atualização com sucesso hoje (desde 05:00 de Brasília).
+  # Execução manual e push em main sempre rodam.
   guard:
     runs-on: ubuntu-latest
     outputs:
@@ -33,11 +37,11 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ] && [ "${{ github.event.schedule }}" = "13 11 * * *" ]; then
-            hoje=$(date -u +%Y-%m-%d)
-            n=$(gh api "repos/${{ github.repository }}/actions/workflows/atualizar-dashboard.yml/runs?per_page=20" --jq "[.workflow_runs[] | select(.conclusion==\"success\" and .created_at >= \"${hoje}T09:00:00Z\")] | length")
-            echo "Execuções com sucesso hoje: $n"
-            if [ "$n" -gt 0 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "Dashboard já atualizado hoje; rodada reserva encerrada."; fi
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            desde=$(TZ=America/Sao_Paulo date +%Y-%m-%dT05:00:00-03:00 | xargs -I{} date -u -d {} +%Y-%m-%dT%H:%M:%SZ)
+            n=$(gh api "repos/${{ github.repository }}/actions/workflows/atualizar-dashboard.yml/runs?per_page=30" --jq "[.workflow_runs[] | select(.conclusion==\"success\" and .created_at >= \"${desde}\")] | length")
+            echo "Execuções com sucesso desde ${desde}: $n"
+            if [ "$n" -gt 0 ]; then echo "skip=true" >> "$GITHUB_OUTPUT"; echo "Dashboard já atualizado hoje; rodada encerrada."; fi
           fi
 
   build:
